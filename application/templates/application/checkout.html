@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Secure checkout</title>
+    <script src="https://js.stripe.com/dahlia/stripe.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Secure checkout</h1>
+      <div id="checkout-form"></div>
+      <p id="checkout-error" role="alert" aria-live="polite"></p>
+      <form hidden>{% csrf_token %}</form>
+    </main>
+    <script>
+      (async () => {
+        const errorElement = document.querySelector("#checkout-error");
+        const publishableKey = "{{ stripe_publishable_key|escapejs }}";
+
+        if (!publishableKey) {
+          errorElement.textContent = "Set STRIPE_PUBLISHABLE_KEY to enable checkout.";
+          return;
+        }
+
+        const appearance = {
+          theme: "stripe",
+          labels: "auto",
+          inputs: "spaced",
+          variables: {
+            borderRadius: "4px",
+            colorBackground: "#ffffff",
+            colorDanger: "#df1b41",
+            colorPrimary: "#0570de",
+            colorSuccess: "#00c853",
+            colorText: "#30313d",
+            fontFamily: "default",
+            fontSizeBase: "16px",
+            spacingUnit: "4px"
+          }
+        };
+
+        try {
+          const response = await fetch("{% url 'create_checkout_session' %}", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({})
+          });
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(result.error || "Unable to start checkout.");
+          }
+          if (!result.client_secret) {
+            throw new Error("The checkout session did not include a client secret.");
+          }
+
+          const stripe = Stripe(publishableKey);
+          const checkout = stripe.initCheckoutFormSdk({
+            clientSecret: Promise.resolve(result.client_secret),
+            appearance
+          });
+          const form = checkout.createForm({ layout: "expanded" });
+          form.mount("#checkout-form");
+
+          const loadActionsResult = await checkout.loadActions();
+          if (loadActionsResult.type !== "success") {
+            throw new Error("Unable to load payment actions.");
+          }
+
+          form.on("confirm", async (event) => {
+            try {
+              await loadActionsResult.actions.confirm({ formConfirmEvent: event });
+            } catch (error) {
+              console.error("Payment confirmation error:", error);
+              errorElement.textContent = "Payment confirmation failed. Please try again.";
+            }
+          });
+        } catch (error) {
+          console.error("Checkout initialization error:", error);
+          errorElement.textContent = error.message;
+        }
+      })();
+    </script>
+  </body>
+</html>
