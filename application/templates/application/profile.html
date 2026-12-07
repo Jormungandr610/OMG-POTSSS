@@ -1,0 +1,53 @@
+{% extends "application/base.html" %}
+{% block title %}{{ profile.store_name|default:profile.user.username }} | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="page-shell">
+    <section class="profile-hero">
+      <div class="profile-avatar-wrap">
+        {% if profile.avatar %}<img class="profile-avatar" src="{{ profile.avatar.url }}" alt="{{ profile.user.username }}'s profile">{% else %}<span class="profile-avatar profile-avatar-fallback">{{ profile.user.username|slice:":1"|upper }}</span>{% endif %}
+      </div>
+      <div class="profile-copy">
+        <p class="eyebrow">{% if profile.is_seller %}Independent potter{% else %}Community member{% endif %}</p>
+        <h1>{{ profile.store_name|default:profile.user.username }}</h1>
+        {% if profile.is_seller %}<p class="seller-follower-count">{{ follower_count }} follower{{ follower_count|pluralize }}</p>{% endif %}
+        {% if profile.is_seller and profile.review_count %}<p class="seller-rating"><span>★ {{ profile.average_rating|floatformat:1 }}</span> · {{ profile.review_count }} review{{ profile.review_count|pluralize }} across this studio</p>{% endif %}
+        <p class="profile-bio">{% if profile.is_seller %}{{ profile.seller_description|default:profile.bio|linebreaksbr }}{% else %}{{ profile.bio|default:"A member of the OMG POTSSS community."|linebreaksbr }}{% endif %}</p>
+        <div class="profile-actions">
+          {% if user.is_authenticated and user.id == profile.user_id %}
+            <a class="button button-outline" href="{% url 'edit_profile' %}">{% if profile.is_seller and profile.seller_fee_paid %}Edit profile &amp; commissions{% else %}Edit profile{% endif %}</a>
+          {% elif user.is_authenticated %}
+            <a class="button button-outline" href="{% url 'message_thread' profile.user.username %}">Message {{ profile.store_name|default:profile.user.username }}</a>
+          {% else %}
+            <a class="button button-outline" href="{% url 'login' %}">Sign in to message</a>
+          {% endif %}
+          {% if profile.is_seller and user.is_authenticated and user.id != profile.user_id %}
+            <form class="profile-follow-action" method="post" action="{% url 'toggle_seller_follow' profile.user.username %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'public_profile' profile.user.username %}">
+              <button class="follow-button{% if is_following %} is-following{% endif %}" type="submit">{% if is_following %}Following · Unfollow{% else %}<span aria-hidden="true">+</span> Follow{% endif %}</button>
+            </form>
+          {% elif profile.is_seller and not user.is_authenticated %}
+            <a class="follow-button profile-follow-action" href="{% url 'login' %}?next={% url 'public_profile' profile.user.username %}"><span aria-hidden="true">+</span> Follow</a>
+          {% endif %}
+          {% if profile.is_seller %}<span class="availability{% if not profile.commissions_open %} is-closed{% endif %}"><span></span>{% if profile.commissions_open %}Open for commissions{% else %}Commissions currently closed{% endif %}</span>{% endif %}
+        </div>
+      </div>
+    </section>
+    {% if profile.is_seller %}
+      <section class="seller-work-section">
+        <div class="section-heading"><div><p class="eyebrow">From this studio</p><h2>Studio listings</h2></div><span class="results-count">{{ items|length }} piece{{ items|length|pluralize }}</span></div>
+        <div class="product-grid">
+          {% for item in items %}
+            <article class="product-card" style="--listing-border-color: {{ item.border_color }}">
+              <a class="product-image-wrap" href="{% url 'item_detail' item.pk %}">{% if item.image %}<img class="product-image" src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy">{% else %}<div class="product-placeholder"><span>{{ item.name }}</span></div>{% endif %}<span class="image-label">{% if item.stock == 0 %}Out of stock{% else %}{{ item.get_status_display }}{% endif %}</span></a>
+              <div class="product-meta"><div><h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3><span class="maker-link">{{ item.get_vessel_type_display }}</span></div><span class="product-price">{% if item.variants.all %}From {% endif %}${{ item.display_price }}</span></div>
+            </article>
+          {% empty %}<p class="muted">This studio has not listed a piece yet.</p>{% endfor %}
+        </div>
+      </section>
+      {% if reviews %}
+        <section class="seller-reviews"><div class="section-heading"><div><p class="eyebrow">Kind words</p><h2>Studio reviews</h2></div></div><div class="seller-review-grid">{% for review in reviews %}<article class="seller-review"><span class="stars">{% for star in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}</span><p>{{ review.body|default:"A lovely handmade piece."|linebreaksbr }}</p><small>{{ review.buyer.user.username }} on <a href="{% url 'item_detail' review.item.pk %}">{{ review.item.name }}</a></small></article>{% endfor %}</div></section>
+      {% endif %}
+    {% endif %}
+  </div>
+{% endblock %}

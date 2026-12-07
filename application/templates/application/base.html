@@ -1,0 +1,59 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f4ee">
+    <title>{% block title %}OMG POTSSS{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+  </head>
+  <body class="{% if not user.is_authenticated %}guest-header{% endif %}" data-site-theme="{% if user.is_authenticated %}{{ user.profile.site_theme }}{% else %}original{% endif %}">
+    <div class="announcement">Made by Potters, for Potters</div>
+    <header class="site-header">
+      <a class="wordmark" href="{% url 'home' %}" aria-label="OMG POTSSS home">
+        <img src="{% static 'application/omg-potsss-logo.png' %}" alt="OMG POTSSS pottery logo">
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="{% url 'home' %}">Shop</a>
+        <a href="{% url 'commissions' %}">Commissions</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'message_inbox' %}">Messages</a>
+          <a href="{% url 'my_orders' %}">Orders</a>
+          {% if user.is_staff %}<a href="{% url 'staff_orders' %}">Order admin</a>{% endif %}
+        {% endif %}
+      </nav>
+      <div class="header-actions">
+        {% if user.is_authenticated %}
+          <a class="text-link account-link" href="{% url 'public_profile' user.username %}">{{ user.username }}</a>
+          {% if user.profile.seller_fee_paid %}
+            <a class="icon-link" href="{% url 'seller_dashboard' %}" aria-label="Seller studio" title="Seller studio">Studio</a>
+          {% else %}
+            <a class="icon-link" href="{% url 'seller_apply' %}">Sell your pieces</a>
+          {% endif %}
+          <form class="inline-form" method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-link" type="submit">Sign out</button></form>
+        {% else %}
+          <a class="text-link" href="{% url 'login' %}">Sign in</a>
+          <a class="button button-small" href="{% url 'register' %}">Join the table</a>
+        {% endif %}
+      </div>
+    </header>
+    {% if messages %}
+      <div class="flash-wrap" aria-live="polite">
+        {% for message in messages %}<div class="flash flash-{{ message.tags }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+    <main id="main-content">
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+      <a class="wordmark footer-wordmark" href="{% url 'home' %}"><span>OMG POTSSS</span></a>
+      <p>Made slowly. Kept for a long time.</p>
+      <a href="{% url 'commissions' %}">Find a potter for your idea</a>
+    </footer>
+    <script src="{% static 'application.js' %}" defer></script>
+  </body>
+</html>

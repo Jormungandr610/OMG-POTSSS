@@ -10,11 +10,13 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 from pathlib import Path
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
 load_dotenv(BASE_DIR / "myenv" / ".env")
 
 
@@ -22,12 +24,31 @@ load_dotenv(BASE_DIR / "myenv" / ".env")
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "django-insecure-development-only")
+DJANGO_SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "").strip()
+SECRET_KEY = DJANGO_SECRET_KEY or "django-insecure-development-only"
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv("DJANGO_DEBUG", "true").strip().lower() in {"1", "true", "yes"}
+ALLOW_UNVERIFIED_SELLER_LISTINGS = (
+    DEBUG
+    and os.environ.get("ALLOW_UNVERIFIED_SELLER_LISTINGS", "true").strip().lower()
+    in {"1", "true", "yes"}
+)
+ENABLE_DEMO_CHECKOUT = (
+    DEBUG
+    and os.environ.get("ENABLE_DEMO_CHECKOUT", "true").strip().lower()
+    in {"1", "true", "yes"}
+)
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
+
+if not DEBUG:
+    if not DJANGO_SECRET_KEY:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DJANGO_DEBUG=false")
 
 
 # Application definition
@@ -46,7 +67,28 @@ STRIPE_SECRET_KEY = os.environ.get("STRIPE_SECRET_KEY", "")
 STRIPE_PUBLISHABLE_KEY = os.environ.get("STRIPE_PUBLISHABLE_KEY", "")
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "")
 
-STHAN_API_KEY = os.getenv("STHAN_API_KEY", "")
+STHAN_API_KEY = os.getenv("STHAN_API_KEY", "").strip()
+
+if not DEBUG:
+    missing_stripe_settings = [
+        name
+        for name, value in (
+            ("STRIPE_SECRET_KEY", os.getenv("STRIPE_SECRET_KEY", "").strip()),
+            ("STRIPE_PUBLISHABLE_KEY", os.getenv("STRIPE_PUBLISHABLE_KEY", "").strip()),
+            ("STRIPE_WEBHOOK_SECRET", os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()),
+        )
+        if not value
+    ]
+    if missing_stripe_settings:
+        raise ImproperlyConfigured(
+            "Missing required production environment variable(s): "
+            + ", ".join(missing_stripe_settings)
+        )
+
+if not DEBUG:
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -59,6 +101,7 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'config.urls'
+LOGIN_REDIRECT_URL = "home"
 
 TEMPLATES = [
     {
@@ -124,6 +167,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = 'media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
 # Email

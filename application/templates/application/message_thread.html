@@ -1,0 +1,24 @@
+{% extends "application/base.html" %}
+{% block title %}Conversation with {{ recipient.user.username }} | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="thread-shell">
+    <a class="back-link" href="{% url 'message_inbox' %}">← All conversations</a>
+    <header class="thread-header"><p class="eyebrow">A private conversation</p><h1>{{ recipient.store_name|default:recipient.user.username }}</h1><a class="text-link" href="{% url 'public_profile' recipient.user.username %}">View profile ↗</a></header>
+    <div class="thread-messages">
+      {% for message in thread %}
+        <article class="message-bubble {% if message.sender.user_id == user.id %}message-mine{% else %}message-theirs{% endif %}">
+          <div class="message-author">
+            <span>{{ message.sender.store_name|default:message.sender.user.username }}</span>
+            {% if message.sender.avatar %}<img src="{{ message.sender.avatar.url }}" alt="{{ message.sender.user.username }} profile photo">{% else %}<span class="message-avatar-fallback" aria-label="{{ message.sender.user.username }} profile photo">{{ message.sender.user.username|slice:":1"|upper }}</span>{% endif %}
+          </div>
+          <p>{{ message.body|linebreaksbr }}</p>
+          {% if message.related_item %}
+            <a class="message-item-link" href="{% url 'item_detail' message.related_item_id %}">View {{ message.related_item.name }} →</a>
+          {% endif %}
+          <time>{{ message.created_at|date:"M j · g:i a" }}</time>
+        </article>
+      {% empty %}<p class="thread-empty">This conversation is just beginning. Say hello.</p>{% endfor %}
+    </div>
+    <form method="post" class="message-compose">{% csrf_token %}{% include "application/form_fields.html" with form=form %}<button class="button" type="submit">Send message <span aria-hidden="true">→</span></button></form>
+  </div>
+{% endblock %}

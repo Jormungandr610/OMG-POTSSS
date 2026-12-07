@@ -1,2 +1,4 @@
 Django>=6.1,<6.2
 stripe>=17.1.0,<18.0.0
+Pillow>=11.0
+requests>=2.32

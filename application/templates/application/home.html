@@ -1,0 +1,101 @@
+{% extends "application/base.html" %}
+{% block title %}Handmade pottery | OMG POTSSS{% endblock %}
+{% block content %}
+  <section class="store-intro">
+    <div>
+      <p class="eyebrow">A gathering of independent potters</p>
+      <h1>Everyday objects,<br><em>made extraordinary.</em></h1>
+      <p class="intro-copy">Thoughtful, one-of-a-kind pottery for the rituals that make a place feel like yours.</p>
+    </div>
+    <a class="intro-note" href="{% url 'commissions' %}">
+      <span class="note-mark" aria-hidden="true">✳</span>
+      <span>Have something in mind?<br><strong>Find a potter for a commission</strong></span>
+      <span class="arrow" aria-hidden="true">↗</span>
+    </a>
+  </section>
+
+  {% if top_rated_items %}
+    <section class="featured-items-section" aria-label="Top-rated pottery">
+      <div class="featured-items-heading">
+        <div><p class="eyebrow">Loved by collectors</p><h2>Top-rated pieces</h2></div>
+        <span class="results-count">The 20 highest-rated items</span>
+      </div>
+      <div class="featured-items-carousel" data-infinite-carousel aria-label="Top-rated pottery, scrolling carousel">
+        <div class="featured-items-track" data-carousel-track>
+          <div class="featured-items-group" data-carousel-group>
+            {% for item in top_rated_items %}
+              <article class="featured-item-card" style="--listing-border-color: {{ item.border_color }}">
+                <a class="featured-item-image" href="{% url 'item_detail' item.pk %}">
+                  {% if item.image %}<img src="{{ item.image.url }}" alt="{{ item.name }} by {{ item.seller.store_name|default:item.seller.user.username }}" loading="lazy">{% else %}<span>{{ item.name }}</span>{% endif %}
+                  {% if item.stock == 0 %}<span class="image-label">Out of stock</span>{% endif %}
+                </a>
+                <div class="featured-item-meta">
+                  <div><h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3><a class="maker-link" href="{% url 'public_profile' item.seller.user.username %}">by {{ item.seller.store_name|default:item.seller.user.username }}</a></div>
+                  <span class="featured-item-rating" aria-label="{{ item.average_rating|floatformat:1 }} out of 5 stars">★ {{ item.average_rating|floatformat:1 }}</span>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="catalog-section" aria-labelledby="catalog-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">The current collection</p>
+        <h2 id="catalog-heading">Made by hand, ready for home</h2>
+      </div>
+      <span class="results-count">{{ items|length }} piece{{ items|length|pluralize }}</span>
+    </div>
+    <form class="catalog-tools" method="get" action="{% url 'home' %}">
+      <div class="vessel-filters" aria-label="Filter by vessel type">
+        <a class="filter-chip {% if not selected_vessel %}is-selected{% endif %}" href="{% url 'home' %}">Everything</a>
+        {% for value, label in vessel_types %}
+          <a class="filter-chip {% if selected_vessel == value %}is-selected{% endif %}" href="?vessel={{ value }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <label class="search-field">
+        <span class="sr-only">Search pottery</span>
+        <input type="search" name="q" value="{{ search_query }}" placeholder="Find a piece...">
+        {% if selected_vessel %}<input type="hidden" name="vessel" value="{{ selected_vessel }}">{% endif %}
+        <button type="submit" aria-label="Search">Search</button>
+      </label>
+    </form>
+
+    {% if items %}
+      <div class="product-grid">
+        {% for item in items %}
+          <article class="product-card" style="--listing-border-color: {{ item.border_color }}">
+            <a class="product-image-wrap" href="{% url 'item_detail' item.pk %}">
+              {% if item.image %}
+                <img class="product-image" src="{{ item.image.url }}" alt="{{ item.name }} by {{ item.seller.store_name|default:item.seller.user.username }}" loading="lazy">
+              {% else %}
+                <div class="product-placeholder placeholder-{{ forloop.counter|divisibleby:4|yesno:'four,one' }}"><span>Handmade<br>in small batches</span></div>
+              {% endif %}
+              <span class="image-label">{% if item.stock == 0 %}Out of stock{% else %}{{ item.get_vessel_type_display }}{% endif %}</span>
+            </a>
+            <div class="product-meta">
+              <div>
+                <h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3>
+                <a class="maker-link" href="{% url 'public_profile' item.seller.user.username %}">by {{ item.seller.store_name|default:item.seller.user.username }}</a>
+              </div>
+              <span class="product-price">{% if item.variants.all %}From {% endif %}${{ item.display_price }}</span>
+            </div>
+            <div class="product-rating">
+              {% if item.average_rating %}<span aria-label="Average rating {{ item.average_rating|floatformat:1 }} out of 5">★ {{ item.average_rating|floatformat:1 }}</span>{% else %}<span class="muted">New maker</span>{% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-mark" aria-hidden="true">○</span>
+        <h3>No pieces on this shelf just yet.</h3>
+        <p>Try another vessel type, or come back soon as our potters add new work.</p>
+        {% if user.is_authenticated %}{% if user.profile.seller_fee_paid %}<a class="button" href="{% url 'seller_dashboard' %}">Visit your studio</a>{% else %}<a class="button" href="{% url 'seller_apply' %}">Sell your pieces</a>{% endif %}{% else %}<a class="button" href="{% url 'register' %}">Join as a potter</a>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

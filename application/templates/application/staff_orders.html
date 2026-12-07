@@ -1,0 +1,17 @@
+{% extends "application/base.html" %}
+{% block title %}Marketplace orders | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="page-shell orders-shell">
+    <div class="section-heading"><div><p class="eyebrow">Marketplace operations</p><h1>All orders</h1></div></div>
+    <div class="dashboard-list order-list">
+      {% for order in orders %}
+        <article class="dashboard-order staff-order-row">
+          <div><h3><a href="{% url 'item_detail' order.item.pk %}">{{ order.item.name }}</a>{% if order.variant_name %} · {{ order.variant_name }}{% endif %}</h3><span>{{ order.buyer.user.username }} → {{ order.item.seller.store_name|default:order.item.seller.user.username }} · {{ order.created_at|date:"M j, Y" }}</span></div>
+          <strong>Qty {{ order.quantity }} · ${{ order.item_amount }} · fee ${{ order.platform_fee }}{% if order.is_demo %} · DEMO{% endif %}</strong>
+          <span class="order-status status-{{ order.status }}">{% if order.is_demo %}Demo purchase — no payment{% else %}{{ order.get_status_display }}{% endif %}</span>
+          {% if order.status == "paid" and not order.is_demo %}<form method="post" action="{% url 'refund_order' order.pk %}">{% csrf_token %}<button class="text-link destructive-link" type="submit">Issue full refund</button></form>{% endif %}
+        </article>
+      {% empty %}<div class="empty-state"><h3>No orders yet.</h3><p>Completed purchases will appear here.</p></div>{% endfor %}
+    </div>
+  </div>
+{% endblock %}

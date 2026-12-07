@@ -1,0 +1,114 @@
+{% extends "application/base.html" %}
+{% block title %}{{ page_title }} | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="form-page-shell">
+    <div class="form-page-heading">
+      <p class="eyebrow">{{ page_eyebrow|default:"Your corner of the studio" }}</p>
+      <h1>{{ page_title }}</h1>
+      {% if page_intro %}<p>{{ page_intro }}</p>{% endif %}
+    </div>
+    {% if payment_error %}<div class="flash flash-error">{{ payment_error }}</div>{% endif %}
+    {% if seller_fee %}<div class="fee-note"><span>One-time seller activation</span><strong>$20.00</strong><small>Seller accounts are activated after Stripe confirms payment.</small></div>{% endif %}
+    {% if form.commissions_open %}
+      <p class="muted">Update whether buyers can find you on the commissions page from this profile form.</p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" class="form-page-form">
+      {% csrf_token %}
+      {% if form.site_theme %}
+        {% with field=form.site_theme %}
+          <div class="form-page-topbar">
+            <div class="site-theme-picker">
+              <label class="site-theme-label" for="site-theme-trigger">{{ field.label }}</label>
+              {{ field }}
+              <button class="site-theme-trigger" id="site-theme-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="site-theme-options" data-theme-trigger>
+                <span data-theme-current-label>{% for value, label in field.field.choices %}{% if field.value == value %}{{ label }}{% endif %}{% endfor %}</span>
+                <span class="site-theme-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div class="site-theme-options" id="site-theme-options" role="listbox" aria-label="Site color themes" data-theme-options hidden>
+                {% for value, label in field.field.choices %}
+                  <div class="site-theme-option" role="option" tabindex="-1" aria-selected="{% if field.value == value %}true{% else %}false{% endif %}" data-theme-option="{{ value }}" data-site-theme="{{ value }}">
+                    <span>{{ label }}</span>
+                    <span class="site-theme-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                  </div>
+                {% endfor %}
+              </div>
+              {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+              <div class="theme-home-preview" data-theme-home-preview data-site-theme="{{ field.value|default:'original' }}" aria-live="polite" hidden>
+                <div class="theme-preview-header"><strong>OMG POTSSS</strong><span>Shop　 Commissions　 Messages</span></div>
+                <div class="theme-preview-hero"><small>A GATHERING OF INDEPENDENT POTTERS</small><strong>Everyday objects,<br>made extraordinary.</strong><span>Thoughtful pottery for the rituals that make a place feel like yours.</span></div>
+                <div class="theme-preview-content"><small>THE CURRENT COLLECTION</small><strong>Made by hand, ready for home</strong><div><i></i><i></i><i></i></div></div>
+                <p data-theme-preview-name>Homepage color preview</p>
+              </div>
+            </div>
+          </div>
+        {% endwith %}
+      {% endif %}
+      <div class="form-panel">
+      {% for field in form %}
+        {% if field.name == "images" %}
+          <div class="field-group{% if field.errors %} has-error{% endif %} listing-images-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            <small class="field-help">{{ field.help_text }}</small>
+            <button type="button" class="button button-outline choose-images-button" data-browse-images hidden>Choose photos</button>
+            <div class="selected-image-list" data-selected-image-list aria-live="polite"></div>
+            <small class="field-help" data-image-upload-message aria-live="polite"></small>
+            {% if item %}
+              <div class="existing-image-list">
+                {% if item.image %}<span>Current cover photo: {{ item.image.name|cut:"pottery_images/" }}</span>{% endif %}
+                {% for photo in item.additional_images.all %}<span>Existing photo {{ forloop.counter|add:1 }}: {{ photo.image.name|cut:"pottery_images/" }}</span>{% endfor %}
+              </div>
+            {% endif %}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% elif field.name == "follower_message" %}
+          <div class="field-group">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+            <small class="field-help">Your followers receive this in their Messages when the item is published.</small>
+          </div>
+        {% elif field.name == "border_color" %}
+          <div class="field-group listing-border-color-field{% if field.errors %} has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div class="listing-border-color-control">
+              {{ field }}
+              <span class="field-help">{{ field.help_text }}</span>
+            </div>
+            <div class="listing-border-preview" data-listing-border-preview style="--listing-border-color: {{ field.value|default:'#B86F4B' }}">
+              <span>Item border preview</span>
+            </div>
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% elif field.name == "variants_data" %}
+          <div class="field-group listing-variants-field{% if field.errors %} has-error{% endif %}" data-variants-editor>
+            <label>{{ field.label }}</label>
+            <p class="field-help">Add color, size, or style choices for buyers. Leave a choice price blank to use the listing price. Each choice has its own stock.</p>
+            {{ field }}
+            <div class="listing-variant-rows" data-variant-rows></div>
+            <button type="button" class="button button-outline button-small" data-add-variant>Add a choice</button>
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% elif field.name == "stock" %}
+          <div class="field-group listing-base-stock-field{% if field.errors %} has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% elif field.name == "site_theme" %}
+        {% else %}
+          <div class="field-group{% if field.errors %} has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark">*</span>{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text|safe }}</small>{% endif %}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </div>
+        {% endif %}
+      {% endfor %}
+      {% if form.non_field_errors %}<div class="form-errors">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+      <button class="button button-wide" type="submit">{{ submit_label|default:"Save changes" }} <span aria-hidden="true">→</span></button>
+      </div>
+    </form>
+  </div>
+{% endblock %}

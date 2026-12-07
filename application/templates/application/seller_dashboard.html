@@ -1,0 +1,49 @@
+{% extends "application/base.html" %}
+{% block title %}Your studio | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="page-shell dashboard-shell">
+    <div class="dashboard-heading"><div><p class="eyebrow">Seller studio</p><h1>Your work, in good company.</h1></div><a class="button button-outline" href="{% url 'public_profile' user.username %}">View public profile</a></div>
+    <section class="seller-status-band">
+      {% if not profile.seller_fee_paid %}
+        <div><span class="step-number">01</span><div><h2>Activate your seller account</h2><p>A one-time $20 activation fee opens your seller tools.</p></div></div>
+        <a class="button" href="{% url 'seller_apply' %}">Complete activation</a>
+      {% elif profile.can_sell %}
+        <div><span class="step-number step-done">✓</span><div><h2>Your studio is open</h2><p>Your payout details are verified and you can list pottery.</p></div></div>
+        <a class="button" href="{% url 'create_listing' %}">Add a piece <span aria-hidden="true">+</span></a>
+      {% elif profile.can_list_items %}
+        <div><span class="step-number">02</span><div><h2>Your studio is open for listings</h2><p>In testing, your work can be listed and shown on the site. Checkout stays unavailable until payouts are verified.</p></div></div>
+        <a class="button" href="{% url 'create_listing' %}">Add a piece <span aria-hidden="true">+</span></a>
+        <a class="text-link" href="{% url 'connect_onboarding' %}">Set up payouts</a>
+      {% else %}
+        <div><span class="step-number">02</span><div><h2>Connect your payout account</h2><p>Stripe verifies your details so your sales can be paid out.</p></div></div>
+        <a class="button" href="{% url 'connect_onboarding' %}">{% if profile.stripe_account_id %}Continue verification{% else %}Set up payouts{% endif %}</a>
+      {% endif %}
+    </section>
+    <div class="dashboard-stats">
+      <div><span>Pieces listed</span><strong>{{ items|length }}</strong></div>
+      <div><span>Studio rating</span><strong>{% if profile.review_count %}★ {{ profile.average_rating|floatformat:1 }}{% else %}New{% endif %}</strong></div>
+      <div><span>Commissions</span><strong>{% if profile.commissions_open %}Open{% else %}Closed{% endif %}</strong>{% if profile.is_seller and profile.seller_fee_paid %}<a class="text-link" href="{% url 'edit_profile' %}">Edit profile settings</a>{% endif %}</div>
+    </div>
+    <section class="dashboard-section">
+      <div class="section-heading"><div><p class="eyebrow">Your shelf</p><h2>Listings</h2></div>{% if profile.can_list_items %}<a class="text-link" href="{% url 'create_listing' %}">Add new <span aria-hidden="true">+</span></a>{% endif %}</div>
+      <div class="dashboard-list">
+        {% for item in items %}
+          <article class="dashboard-listing">
+            {% if item.image %}<img src="{{ item.image.url }}" alt="">{% else %}<span class="list-thumb">C</span>{% endif %}
+            <div><h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3><span>{{ item.get_vessel_type_display }} · {% if item.stock == 0 %}Out of stock{% else %}{{ item.stock }} available{% endif %}</span></div>
+            <strong>{% if item.variants.all %}From {% endif %}${{ item.display_price }}</strong>
+            <a class="text-link" href="{% url 'adjust_listing_stock' item.pk %}">Update stock</a>
+            {% if item.status == "available" %}<a class="text-link" href="{% url 'edit_listing' item.pk %}">Edit</a>{% endif %}
+            {% if not item.orders.exists %}<form method="post" action="{% url 'delete_listing' item.pk %}">{% csrf_token %}<button class="text-link destructive-link" type="submit">Remove</button></form>{% endif %}
+          </article>
+        {% empty %}<p class="muted">Your first piece will feel right at home here.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="dashboard-section">
+      <div class="section-heading"><div><p class="eyebrow">Order activity</p><h2>Recent sales</h2></div></div>
+      <div class="dashboard-list">
+        {% for order in orders %}<article class="dashboard-order"><div><h3>{{ order.item.name }}{% if order.variant_name %} · {{ order.variant_name }}{% endif %} · Qty {{ order.quantity }}</h3><span>Buyer: {{ order.buyer.user.username }} · {{ order.created_at|date:"M j, Y" }}{% if order.is_demo %} · DEMO — no payout{% endif %}</span></div><strong>${{ order.seller_amount }} seller share</strong><span class="order-status status-{{ order.status }}">{% if order.is_demo %}Demo purchase{% else %}{{ order.get_status_display }}{% endif %}</span></article>{% empty %}<p class="muted">Sales and payment status will appear here.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "application/base.html" %}
+{% block title %}Messages | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="page-shell messages-shell">
+    <div class="section-heading"><div><p class="eyebrow">A note between makers and collectors</p><h1>Your conversations</h1></div></div>
+    <div class="conversation-list">
+      {% for partner in partners %}<a class="conversation-row" href="{% url 'message_thread' partner.user.username %}">{% if partner.avatar %}<img src="{{ partner.avatar.url }}" alt="">{% else %}<span class="avatar-fallback">{{ partner.user.username|slice:":1"|upper }}</span>{% endif %}<span><strong>{{ partner.store_name|default:partner.user.username }}</strong><small>@{{ partner.user.username }}</small><small class="conversation-preview">{% if partner.unread_message_count %}New message · {% endif %}{{ partner.latest_message_body|truncatechars:90 }}</small></span><span class="arrow" aria-hidden="true">→</span></a>{% empty %}<div class="empty-state"><span class="empty-mark" aria-hidden="true">✳</span><h3>Start with a hello.</h3><p>Visit a potter’s profile or commission page to begin a conversation.</p><a class="button button-outline" href="{% url 'commissions' %}">Meet the potters</a></div>{% endfor %}
+    </div>
+  </div>
+{% endblock %}

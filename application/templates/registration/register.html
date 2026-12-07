@@ -1,0 +1,8 @@
+{% extends "application/base.html" %}
+{% block title %}Join OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="form-page-shell auth-shell">
+    <div class="form-page-heading"><p class="eyebrow">Come on in</p><h1>Make yourself at home.</h1><p>Create a buyer account with your delivery details. You can add a photo and tell us about yourself any time.</p></div>
+    <form method="post" class="form-panel">{% csrf_token %}{% include "application/form_fields.html" with form=form %}<button class="button button-wide" type="submit">Create buyer account <span aria-hidden="true">→</span></button><p class="form-footnote">Already part of the table? <a href="{% url 'login' %}">Sign in</a></p></form>
+  </div>
+{% endblock %}

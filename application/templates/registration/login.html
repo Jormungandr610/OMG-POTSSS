@@ -1,0 +1,8 @@
+{% extends "application/base.html" %}
+{% block title %}Sign in | OMG POTSSS{% endblock %}
+{% block content %}
+  <div class="form-page-shell auth-shell">
+    <div class="form-page-heading"><p class="eyebrow">Welcome back</p><h1>Your little corner awaits.</h1></div>
+    <form method="post" class="form-panel">{% csrf_token %}{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}{% include "application/form_fields.html" with form=form %}<button class="button button-wide" type="submit">Sign in <span aria-hidden="true">→</span></button><p class="form-footnote">New to the community? <a href="{% url 'register' %}">Create an account</a></p></form>
+  </div>
+{% endblock %}
