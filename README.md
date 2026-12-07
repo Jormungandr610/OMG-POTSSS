@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="application/Logo/Cozy%20OMG%20Pottery%20Badge.png" alt="OMG POTSSS pottery badge" width="220">
+  <img src="application/static/application/omg-potsss-logo.png" alt="OMG POTSSS pottery badge" width="220">
 
   # OMG POTSSS
 
@@ -13,6 +13,21 @@
 OMG POTSSS is a Django marketplace where pottery sellers publish listings, manage inventory, receive buyer messages, and sell directly to collectors. Buyers can create profiles with shipping details, review completed purchases, and follow individual studios.
 
 The application uses SQLite for local development and Stripe Connect for marketplace payments. Its visual direction is warm and pottery-focused, using terracotta, forest green, cream, olive, and soft botanical details.
+
+## Default color palette
+
+The **Studio Original** theme uses these six palette colors:
+
+| Swatch | Name | Hex |
+| :---: | --- | --- |
+| ![#31483e](https://placehold.co/24x24/31483e/31483e.png) | Forest Deep | `#31483e` |
+| ![#526e5f](https://placehold.co/24x24/526e5f/526e5f.png) | Forest | `#526e5f` |
+| ![#b55f45](https://placehold.co/24x24/b55f45/b55f45.png) | Terracotta | `#b55f45` |
+| ![#d7ad64](https://placehold.co/24x24/d7ad64/d7ad64.png) | Gold | `#d7ad64` |
+| ![#dce5da](https://placehold.co/24x24/dce5da/dce5da.png) | Sage | `#dce5da` |
+| ![#f6f4ee](https://placehold.co/24x24/f6f4ee/f6f4ee.png) | Cream | `#f6f4ee` |
+
+Supporting neutrals include **paper `#f6f4ee`**, **white `#fffefa`**, **ink `#293630`**, **muted text `#727970`**, and **line `#dedfd6`**.
 
 ## Features
 
