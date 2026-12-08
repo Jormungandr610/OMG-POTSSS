@@ -30,7 +30,7 @@
                   {% if item.stock == 0 %}<span class="image-label">Out of stock</span>{% endif %}
                 </a>
                 <div class="featured-item-meta">
-                  <div><h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3><a class="maker-link" href="{% url 'public_profile' item.seller.user.username %}">by {{ item.seller.store_name|default:item.seller.user.username }}</a></div>
+                  <div><h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3><a class="maker-link card-maker-link" href="{% url 'public_profile' item.seller.user.username %}">{% if item.seller.avatar %}<img src="{{ item.seller.avatar.url }}" alt="">{% else %}<span class="card-avatar-fallback" aria-hidden="true">{{ item.seller.user.username|slice:":1"|upper }}</span>{% endif %}<span>by {{ item.seller.store_name|default:item.seller.user.username }}</span></a></div>
                   <span class="featured-item-rating" aria-label="{{ item.average_rating|floatformat:1 }} out of 5 stars">★ {{ item.average_rating|floatformat:1 }}</span>
                 </div>
               </article>
@@ -41,7 +41,7 @@
     </section>
   {% endif %}
 
-  <section class="catalog-section" aria-labelledby="catalog-heading">
+  <section class="catalog-section" id="catalog" aria-labelledby="catalog-heading">
     <div class="section-heading">
       <div>
         <p class="eyebrow">The current collection</p>
@@ -49,11 +49,11 @@
       </div>
       <span class="results-count">{{ items|length }} piece{{ items|length|pluralize }}</span>
     </div>
-    <form class="catalog-tools" method="get" action="{% url 'home' %}">
+    <form class="catalog-tools" method="get" action="{% url 'home' %}#catalog">
       <div class="vessel-filters" aria-label="Filter by vessel type">
-        <a class="filter-chip {% if not selected_vessel %}is-selected{% endif %}" href="{% url 'home' %}">Everything</a>
+        <a class="filter-chip {% if not selected_vessel %}is-selected{% endif %}" href="{% url 'home' %}#catalog">Everything</a>
         {% for value, label in vessel_types %}
-          <a class="filter-chip {% if selected_vessel == value %}is-selected{% endif %}" href="?vessel={{ value }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}">{{ label }}</a>
+          <a class="filter-chip {% if selected_vessel == value %}is-selected{% endif %}" href="?vessel={{ value }}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}#catalog">{{ label }}</a>
         {% endfor %}
       </div>
       <label class="search-field">
@@ -79,7 +79,10 @@
             <div class="product-meta">
               <div>
                 <h3><a href="{% url 'item_detail' item.pk %}">{{ item.name }}</a></h3>
-                <a class="maker-link" href="{% url 'public_profile' item.seller.user.username %}">by {{ item.seller.store_name|default:item.seller.user.username }}</a>
+                <a class="maker-link card-maker-link" href="{% url 'public_profile' item.seller.user.username %}">
+                  {% if item.seller.avatar %}<img src="{{ item.seller.avatar.url }}" alt="">{% else %}<span class="card-avatar-fallback" aria-hidden="true">{{ item.seller.user.username|slice:":1"|upper }}</span>{% endif %}
+                  <span>by {{ item.seller.store_name|default:item.seller.user.username }}</span>
+                </a>
               </div>
               <span class="product-price">{% if item.variants.all %}From {% endif %}${{ item.display_price }}</span>
             </div>

@@ -623,6 +623,56 @@ class MarketplaceTests(TestCase):
         self.assertEqual(item.status, Pottery.Status.AVAILABLE)
         self.assertContains(self.client.get(reverse("home")), item.name)
 
+    def test_seller_can_remove_sold_out_listing_with_order_history(self):
+        seller, seller_profile = self.make_seller()
+        buyer, buyer_profile = self.make_buyer()
+        item = self.make_item(
+            seller_profile,
+            stock=0,
+            status=Pottery.Status.SOLD,
+        )
+        Order.objects.create(
+            item=item,
+            buyer=buyer_profile,
+            item_amount=item.price,
+            platform_fee=Decimal("4.00"),
+            seller_amount=Decimal("46.00"),
+            shipping_address=buyer_profile.shipping_address,
+            shipping_city=buyer_profile.shipping_city,
+            shipping_postal_code=buyer_profile.shipping_postal_code,
+        )
+        self.client.force_login(seller)
+
+        response = self.client.post(reverse("delete_listing", args=[item.pk]))
+
+        self.assertRedirects(response, f'{reverse("seller_dashboard")}#listings')
+        item.refresh_from_db()
+        self.assertTrue(item.is_removed)
+        self.assertEqual(item.status, Pottery.Status.SOLD)
+        self.assertEqual(item.orders.count(), 1)
+        self.assertNotContains(self.client.get(reverse("home")), item.name)
+
+    def test_seller_cannot_remove_in_stock_listing_with_order_history(self):
+        seller, seller_profile = self.make_seller()
+        buyer, buyer_profile = self.make_buyer()
+        item = self.make_item(seller_profile, stock=2)
+        Order.objects.create(
+            item=item,
+            buyer=buyer_profile,
+            item_amount=item.price,
+            platform_fee=Decimal("4.00"),
+            seller_amount=Decimal("46.00"),
+            shipping_address=buyer_profile.shipping_address,
+            shipping_city=buyer_profile.shipping_city,
+            shipping_postal_code=buyer_profile.shipping_postal_code,
+        )
+        self.client.force_login(seller)
+
+        response = self.client.post(reverse("delete_listing", args=[item.pk]))
+
+        self.assertRedirects(response, f'{reverse("seller_dashboard")}#listings')
+        self.assertTrue(Pottery.objects.filter(pk=item.pk).exists())
+
     def test_seller_can_remove_zero_stock_listing_without_order_history(self):
         seller, seller_profile = self.make_seller()
         item = self.make_item(seller_profile, stock=0, status=Pottery.Status.SOLD)
@@ -630,7 +680,7 @@ class MarketplaceTests(TestCase):
 
         response = self.client.post(reverse("delete_listing", args=[item.pk]))
 
-        self.assertRedirects(response, reverse("seller_dashboard"))
+        self.assertRedirects(response, f'{reverse("seller_dashboard")}#listings')
         self.assertFalse(Pottery.objects.filter(pk=item.pk).exists())
 
     @override_settings(STRIPE_SECRET_KEY="sk_test_example")
@@ -1556,6 +1606,44 @@ class MarketplaceTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertEqual(Order.objects.get(pk=order.pk).status, Order.Status.PENDING)
         self.assertEqual(Pottery.objects.get(pk=item.pk).status, Pottery.Status.AVAILABLE)
+
+    def test_listing_requires_at_least_one_image(self):
+        seller, seller_profile = self.make_seller()
+        self.client.force_login(seller)
+
+        response = self.client.post(
+            reverse("create_listing"),
+            {
+                "name": "No Photo Vase",
+                "description": "This listing should not be published without an image.",
+                "price": "80.00",
+                "stock": "1",
+                "vessel_type": Pottery.VesselType.VASE,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add at least one photo for this listing.")
+        self.assertFalse(Pottery.objects.filter(name="No Photo Vase").exists())
+
+    def test_edit_listing_requires_at_least_one_existing_or_uploaded_image(self):
+        seller, seller_profile = self.make_seller()
+        item = self.make_item(seller_profile)
+        self.client.force_login(seller)
+
+        response = self.client.post(
+            reverse("edit_listing", args=[item.pk]),
+            {
+                "name": item.name,
+                "description": item.description,
+                "price": item.price,
+                "stock": str(item.stock),
+                "vessel_type": item.vessel_type,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add at least one photo for this listing.")
 
     def test_listing_accepts_six_images_and_shows_additional_photos(self):
         seller, seller_profile = self.make_seller()

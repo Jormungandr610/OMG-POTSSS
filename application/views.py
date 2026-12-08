@@ -211,7 +211,7 @@ def _checkout_session_confirms_paid_order(order, session_id):
 
 def home(request):
     top_rated_items = (
-        Pottery.objects.filter(reviews__isnull=False)
+        Pottery.objects.filter(reviews__isnull=False, is_removed=False)
         .select_related("seller__user")
         .prefetch_related("variants")
         .annotate(
@@ -221,7 +221,7 @@ def home(request):
         .order_by("-average_rating", "-review_count", "-created_at")[:20]
     )
     items = (
-        Pottery.objects.select_related("seller__user")
+        Pottery.objects.filter(is_removed=False).select_related("seller__user")
         .prefetch_related("variants")
         .annotate(average_rating=Avg("reviews__rating"))
     )
@@ -280,7 +280,7 @@ def public_profile(request, username):
     user = get_object_or_404(User, username=username)
     profile = _profile_for(user)
     items = (
-        profile.items.select_related("seller__user")
+        profile.items.filter(is_removed=False).select_related("seller__user")
         .prefetch_related("variants")
         .annotate(average_rating=Avg("reviews__rating"))
     )
@@ -559,7 +559,7 @@ def seller_dashboard(request):
                     else:
                         logger.warning("Checkout return did not match the seller activation")
                         flash.error(request, "We couldn't match that checkout to your seller activation.")
-    items = profile.items.prefetch_related("variants")
+    items = profile.items.filter(is_removed=False).prefetch_related("variants")
     orders = Order.objects.filter(item__seller=profile).select_related(
         "item", "buyer__user"
     )
@@ -796,24 +796,29 @@ def adjust_listing_stock(request, item_id):
 def delete_listing(request, item_id):
     profile = _profile_for(request.user)
     item = get_object_or_404(Pottery, pk=item_id, seller=profile)
-    if item.orders.exists():
-        flash.error(request, "Listings with order history cannot be removed.")
+    if item.orders.exists() and item.stock > 0:
+        flash.error(request, "In-stock listings with order history cannot be removed.")
+    elif item.orders.exists() and item.stock == 0:
+        item.is_removed = True
+        item.status = Pottery.Status.SOLD
+        item.save(update_fields=["is_removed", "status", "updated_at"])
+        flash.success(request, "The listing has been removed.")
     else:
         item.delete()
         flash.success(request, "The listing has been removed.")
-    return redirect("seller_dashboard")
+    return redirect(f'{reverse("seller_dashboard")}#listings')
 
 
 def item_detail(request, item_id):
     item = get_object_or_404(
-        Pottery.objects.select_related("seller__user")
+        Pottery.objects.filter(is_removed=False).select_related("seller__user")
         .prefetch_related("tags", "additional_images", "variants")
         .annotate(average_rating=Avg("reviews__rating")),
         pk=item_id,
     )
     reviews = item.reviews.select_related("buyer__user").prefetch_related("photos")
     seller_items = (
-        Pottery.objects.filter(seller=item.seller)
+        Pottery.objects.filter(seller=item.seller, is_removed=False)
         .exclude(pk=item.pk)
         .select_related("seller__user")
         .prefetch_related("variants")
@@ -923,7 +928,7 @@ def start_checkout(request, item_id):
     if not buyer.shipping_address or not buyer.shipping_city or not buyer.shipping_postal_code:
         flash.info(request, "Add your shipping address to your profile before checkout.")
         return redirect("edit_profile")
-    item = get_object_or_404(Pottery.objects.select_related("seller__user"), pk=item_id)
+    item = get_object_or_404(Pottery.objects.filter(is_removed=False).select_related("seller__user"), pk=item_id)
     if item.seller_id == buyer.pk:
         flash.error(request, "You cannot purchase your own listing.")
         return redirect("item_detail", item_id=item.pk)

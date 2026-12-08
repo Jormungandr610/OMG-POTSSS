@@ -24,7 +24,7 @@
       <div><span>Studio rating</span><strong>{% if profile.review_count %}★ {{ profile.average_rating|floatformat:1 }}{% else %}New{% endif %}</strong></div>
       <div><span>Commissions</span><strong>{% if profile.commissions_open %}Open{% else %}Closed{% endif %}</strong>{% if profile.is_seller and profile.seller_fee_paid %}<a class="text-link" href="{% url 'edit_profile' %}">Edit profile settings</a>{% endif %}</div>
     </div>
-    <section class="dashboard-section">
+    <section class="dashboard-section" id="listings">
       <div class="section-heading"><div><p class="eyebrow">Your shelf</p><h2>Listings</h2></div>{% if profile.can_list_items %}<a class="text-link" href="{% url 'create_listing' %}">Add new <span aria-hidden="true">+</span></a>{% endif %}</div>
       <div class="dashboard-list">
         {% for item in items %}
@@ -34,7 +34,7 @@
             <strong>{% if item.variants.all %}From {% endif %}${{ item.display_price }}</strong>
             <a class="text-link" href="{% url 'adjust_listing_stock' item.pk %}">Update stock</a>
             {% if item.status == "available" %}<a class="text-link" href="{% url 'edit_listing' item.pk %}">Edit</a>{% endif %}
-            {% if not item.orders.exists %}<form method="post" action="{% url 'delete_listing' item.pk %}">{% csrf_token %}<button class="text-link destructive-link" type="submit">Remove</button></form>{% endif %}
+            {% if not item.orders.exists or item.stock == 0 %}<form method="post" action="{% url 'delete_listing' item.pk %}">{% csrf_token %}<button class="text-link destructive-link" type="submit">Remove</button></form>{% endif %}
           </article>
         {% empty %}<p class="muted">Your first piece will feel right at home here.</p>{% endfor %}
       </div>

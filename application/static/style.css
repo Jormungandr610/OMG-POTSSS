@@ -212,6 +212,9 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .product-meta h3 { margin: 0 0 4px; font: 500 17px/1.3 var(--font-display); }
 .product-price { color: var(--ink); font-size: 13px; font-weight: 700; white-space: nowrap; }
 .maker-link { display: inline-block; color: var(--muted); font-size: 11px; }
+.card-maker-link { display: inline-flex; align-items: center; gap: 6px; }
+.card-maker-link img, .card-avatar-fallback { width: 24px; height: 24px; flex: 0 0 24px; display: grid; place-items: center; border-radius: 50%; object-fit: cover; }
+.card-avatar-fallback { color: var(--forest); background: var(--sage); font: 500 10px var(--font-display); }
 .product-rating { min-height: 22px; padding-top: 8px; color: var(--clay-dark); font-size: 11px; }
 .muted { color: var(--muted); font-size: 13px; line-height: 1.7; }
 .empty-state { min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 35px; text-align: center; }

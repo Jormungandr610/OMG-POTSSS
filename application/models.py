@@ -154,6 +154,7 @@ class Pottery(models.Model):
         choices=Status.choices,
         default=Status.AVAILABLE,
     )
+    is_removed = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

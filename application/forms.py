@@ -178,7 +178,7 @@ class PotteryForm(forms.ModelForm):
     images = MultipleImageField(
         required=False,
         label="Photos",
-        help_text="Select up to 6 photos, or add them one at a time.",
+        help_text="At least one photo is required. Select up to 6 photos, or add them one at a time.",
     )
 
     class Meta:
@@ -238,6 +238,10 @@ class PotteryForm(forms.ModelForm):
         if self.instance.pk:
             existing_count = int(bool(self.instance.image))
             existing_count += self.instance.additional_images.count()
+        self.fields["images"].required = not self.instance.pk
+        self.fields["images"].widget.attrs["required"] = (
+            "required" if not self.instance.pk else False
+        )
         remaining_count = max(0, MAX_POTTERY_IMAGES - existing_count)
         self.remaining_image_count = remaining_count
         self.fields["images"].widget.attrs.update(
@@ -246,8 +250,13 @@ class PotteryForm(forms.ModelForm):
                 "data-max-files": remaining_count,
             }
         )
+        photo_requirement = (
+            "At least one photo is required. "
+            if not self.instance.pk
+            else "Keep at least one existing photo or add a new photo. "
+        )
         self.fields["images"].help_text = (
-            f"Select up to {remaining_count} more "
+            f"{photo_requirement}Select up to {remaining_count} more "
             f"photo{'s' if remaining_count != 1 else ''}. "
             f"You can select several at once or add photos one at a time. "
             f"Existing photos stay on the listing; maximum "
@@ -265,6 +274,8 @@ class PotteryForm(forms.ModelForm):
         if self.instance.pk:
             existing_count = int(bool(self.instance.image))
             existing_count += self.instance.additional_images.count()
+        if existing_count == 0 and not images:
+            raise ValidationError("Add at least one photo for this listing.")
         if existing_count + len(images) > MAX_POTTERY_IMAGES:
             raise ValidationError(
                 f"A listing can have at most {MAX_POTTERY_IMAGES} photos."
