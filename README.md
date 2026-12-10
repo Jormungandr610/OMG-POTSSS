@@ -6,7 +6,13 @@
   **A handmade marketplace for independent potters and collectors.**
 
   Browse one-of-a-kind work, follow makers, request commissions, and shop with Stripe Checkout.
+
+  OMG POTSSS in action!
+  <video src="Untitled design (3).mp4" controls preload="metadata">
+    Your browser does not support embedded videos.
+  </video>
 </div>
+
 
 ## About the project
 
