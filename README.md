@@ -7,7 +7,7 @@
 
   Browse one-of-a-kind work, follow makers, request commissions, and shop with Stripe Checkout.
 
-  OMG POTSSS in action!
+  **OMG POTSSS** in action!
   <img src="Untitled design.gif" alt="OMG POTSSS demo" width="720">
 </div>
 
