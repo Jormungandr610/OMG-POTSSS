@@ -8,9 +8,7 @@
   Browse one-of-a-kind work, follow makers, request commissions, and shop with Stripe Checkout.
 
   OMG POTSSS in action!
-  <video src="Untitled design.gif" controls preload="metadata">
-    Your browser does not support embedded videos.
-  </video>
+  <img src="Untitled design.gif" alt="OMG POTSSS demo" width="720">
 </div>
 
 
